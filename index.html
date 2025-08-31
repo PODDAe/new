@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tivora Gems</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; }
+    header { background:#111; color:white; padding:15px; display:flex; justify-content:space-between; align-items:center; }
+    .hero { text-align:center; padding:50px; background:#f4f4f4; }
+    .products { padding:20px; }
+    .product-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:15px; }
+    .product-card { border:1px solid #ddd; padding:10px; text-align:center; }
+    .admin-link { color:#ff0; text-decoration:none; }
+    
+    /* Admin page specific styles */
+    #login-page, #admin-dashboard { 
+      max-width: 500px; 
+      margin: 50px auto; 
+      padding: 20px; 
+      border: 1px solid #ddd; 
+      border-radius: 5px; 
+    }
+    #login-page input, #product-form input { 
+      display: block; 
+      width: 100%; 
+      margin: 10px 0; 
+      padding: 8px; 
+      box-sizing: border-box; 
+    }
+    #login-page button, #product-form button { 
+      padding: 10px 15px; 
+      background: #111; 
+      color: white; 
+      border: none; 
+      cursor: pointer; 
+    }
+    #admin-products div { 
+      border-bottom: 1px solid #eee; 
+      padding: 10px; 
+      display: flex; 
+      align-items: center; 
+    }
+    #admin-products img { 
+      margin-right: 10px; 
+    }
+    #admin-products button { 
+      margin-left: auto; 
+      background: #f00; 
+      color: white; 
+      border: none; 
+      padding: 5px 10px; 
+      cursor: pointer; 
+    }
+  </style>
+</head>
+<body>
+  <!-- Main Store Page -->
+  <div id="store-page">
+    <header>
+      <h1>Tivora Gems</h1>
+      <a href="#" onclick="showAdminLogin()" class="admin-link">Admin</a>
+      <div class="cart">🛒 <span id="cart-count">0</span></div>
+    </header>
+
+    <section class="hero">
+      <h2>Authentic Ceylon Gems Delivered Worldwide</h2>
+      <button onclick="alert('Shop Now Coming Soon!')">Shop Now</button>
+    </section>
+
+    <section class="products">
+      <h2>Our Collection</h2>
+      <div id="product-list" class="product-grid"></div>
+    </section>
+  </div>
+
+  <!-- Admin Login Page -->
+  <div id="login-page" style="display:none;">
+    <h2>Admin Login</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <button onclick="showStore()" style="background: #666; margin-left: 10px;">Back to Store</button>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="admin-dashboard" style="display:none;">
+    <h2>Admin Dashboard</h2>
+    <button onclick="showStore()" style="background: #666; margin-bottom: 20px;">Back to Store</button>
+    
+    <form id="product-form">
+      <input type="text" id="name" placeholder="Gem Name" required>
+      <input type="text" id="carat" placeholder="Carat" required>
+      <input type="text" id="price" placeholder="Price" required>
+      <input type="text" id="image" placeholder="Image URL" required>
+      <button type="submit">Add Product</button>
+    </form>
+
+    <h3>Product List</h3>
+    <div id="admin-products"></div>
+  </div>
+
+  <script>
+    // Store functionality
+    function loadProducts() {
+      let products = JSON.parse(localStorage.getItem("products")) || [];
+      let container = document.getElementById("product-list");
+      container.innerHTML = "";
+
+      products.forEach((p, index) => {
+        let card = document.createElement("div");
+        card.classList.add("product-card");
+        card.innerHTML = `
+          <img src="${p.image}" width="150"><br>
+          <strong>${p.name}</strong><br>
+          Carat: ${p.carat}<br>
+          Price: ${p.price}<br>
+          <button onclick="addToCart(${index})">Add to Cart</button>
+        `;
+        container.appendChild(card);
+      });
+      
+      // Update cart count
+      let cart = JSON.parse(localStorage.getItem("cart")) || [];
+      document.getElementById("cart-count").innerText = cart.length;
+    }
+
+    function addToCart(index) {
+      let cart = JSON.parse(localStorage.getItem("cart")) || [];
+      cart.push(index);
+      localStorage.setItem("cart", JSON.stringify(cart));
+      document.getElementById("cart-count").innerText = cart.length;
+    }
+
+    // Admin functionality
+    function showAdminLogin() {
+      document.getElementById("store-page").style.display = "none";
+      document.getElementById("login-page").style.display = "block";
+      document.getElementById("admin-dashboard").style.display = "none";
+    }
+
+    function showStore() {
+      document.getElementById("store-page").style.display = "block";
+      document.getElementById("login-page").style.display = "none";
+      document.getElementById("admin-dashboard").style.display = "none";
+      loadProducts(); // Refresh products when returning to store
+    }
+
+    function login() {
+      let user = document.getElementById("username").value;
+      let pass = document.getElementById("password").value;
+
+      if (user === "admin" && pass === "1234") {
+        document.getElementById("login-page").style.display = "none";
+        document.getElementById("admin-dashboard").style.display = "block";
+        loadAdminProducts();
+      } else {
+        alert("Invalid login");
+      }
+    }
+
+    document.getElementById("product-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      let products = JSON.parse(localStorage.getItem("products")) || [];
+
+      let newProduct = {
+        name: document.getElementById("name").value,
+        carat: document.getElementById("carat").value,
+        price: document.getElementById("price").value,
+        image: document.getElementById("image").value
+      };
+
+      products.push(newProduct);
+      localStorage.setItem("products", JSON.stringify(products));
+      loadAdminProducts();
+      alert("Product Added!");
+      this.reset();
+    });
+
+    function loadAdminProducts() {
+      let products = JSON.parse(localStorage.getItem("products")) || [];
+      let container = document.getElementById("admin-products");
+      container.innerHTML = "";
+
+      products.forEach((p, i) => {
+        container.innerHTML += `
+          <div>
+            <img src="${p.image}" width="80"> ${p.name} (${p.carat}) - ${p.price}
+            <button onclick="deleteProduct(${i})">Delete</button>
+          </div>
+        `;
+      });
+    }
+
+    function deleteProduct(i) {
+      let products = JSON.parse(localStorage.getItem("products")) || [];
+      products.splice(i, 1);
+      localStorage.setItem("products", JSON.stringify(products));
+      loadAdminProducts();
+    }
+
+    // Initialize the page
+    window.onload = function() {
+      loadProducts();
+    };
+  </script>
+</body>
+</html>
